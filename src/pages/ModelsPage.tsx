@@ -14,8 +14,7 @@ const getAssetUrl = (url?: string | null) => {
   return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-function ModelModal({ slug, name, onClose }: { slug: string; name: string; onClose: () => void }) {
-  const { t } = useTranslation();
+function ModelModal({ slug, name, subtitle, onClose }: { slug: string; name: string; subtitle: string; onClose: () => void }) {
   const embedUrl = `https://view.3dstorelink.com/${slug}?autoRotate=1&bgColor=111111&showControls=1&enableAR=1`;
 
   useEffect(() => {
@@ -38,7 +37,7 @@ function ModelModal({ slug, name, onClose }: { slug: string; name: string; onClo
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <div>
             <h3 className="text-white font-bold text-lg">{name}</h3>
-            <p className="text-gray-400 text-xs">{t('modal.subtitle')}</p>
+            <p className="text-gray-400 text-xs">{subtitle}</p>
           </div>
           <button
             onClick={onClose}
@@ -158,6 +157,11 @@ export default function ModelsPage() {
     allBrands: isTr ? 'Tümü' : isDe ? 'Alle' : 'All',
     empty: isTr ? 'Aramanızla eşleşen model bulunamadı.' : isDe ? 'Keine passenden Modelle gefunden.' : 'No matching models found.',
     inspect: isTr ? '3D İncele →' : isDe ? '3D ansehen →' : 'Inspect 3D →',
+    modalSubtitle: isTr
+      ? '3D & AR İnteraktif Önizleme'
+      : isDe
+      ? 'Interaktive 3D- & AR-Vorschau'
+      : 'Interactive 3D & AR Preview',
   };
 
   return (
@@ -372,6 +376,7 @@ export default function ModelsPage() {
         <ModelModal
           slug={selectedModel.slug}
           name={selectedModel.name}
+          subtitle={copy.modalSubtitle}
           onClose={() => setSelectedModel(null)}
         />
       )}
