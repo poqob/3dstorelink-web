@@ -14,8 +14,20 @@ const getAssetUrl = (url?: string | null) => {
   return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-function ModelModal({ slug, name, subtitle, onClose }: { slug: string; name: string; subtitle: string; onClose: () => void }) {
-  const embedUrl = `https://view.3dstorelink.com/${slug}?autoRotate=1&bgColor=111111&showControls=1&enableAR=1`;
+function ModelModal({
+  model,
+  subtitle,
+  noDescText,
+  brandLabel,
+  onClose,
+}: {
+  model: CommunityModel;
+  subtitle: string;
+  noDescText: string;
+  brandLabel: string;
+  onClose: () => void;
+}) {
+  const embedUrl = `https://view.3dstorelink.com/${model.slug}?autoRotate=1&bgColor=111111&showControls=1&enableAR=1`;
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -27,33 +39,84 @@ function ModelModal({ slug, name, subtitle, onClose }: { slug: string; name: str
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl bg-[#111] rounded-2xl overflow-hidden shadow-2xl border border-white/10"
+        className="relative w-full max-w-6xl bg-[#0e0e11] rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-          <div>
-            <h3 className="text-white font-bold text-lg">{name}</h3>
-            <p className="text-gray-400 text-xs">{subtitle}</p>
+        {/* Top Bar */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-[#111115]">
+          <div className="flex items-center gap-3 min-w-0">
+            {model.authorLogo ? (
+              <img
+                src={getAssetUrl(model.authorLogo)}
+                alt={model.author}
+                className="w-8 h-8 rounded-lg object-contain bg-white/95 p-0.5 shrink-0"
+              />
+            ) : (
+              <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                {(model.author || 'T').slice(0, 2).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h3 className="text-white font-bold text-base sm:text-lg truncate">{model.name}</h3>
+              <p className="text-gray-400 text-xs truncate">{subtitle}</p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition"
+            className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition shrink-0"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="w-full h-[65vh]">
-          <iframe
-            src={embedUrl}
-            className="w-full h-full border-none"
-            allow="xr-spatial-tracking"
-            title={name}
-          />
+
+        {/* Body: 3D Viewer + Info Sidebar */}
+        <div className="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden">
+          <div className="w-full lg:flex-1 h-[45vh] sm:h-[55vh] lg:h-[72vh] bg-[#09090b] relative">
+            <iframe
+              src={embedUrl}
+              className="w-full h-full border-none"
+              allow="xr-spatial-tracking"
+              title={model.name}
+            />
+          </div>
+
+          <aside className="w-full lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#111115] p-5 sm:p-6 overflow-y-auto flex flex-col gap-5">
+            {/* Brand Card */}
+            <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 flex items-center gap-3.5">
+              {model.authorLogo ? (
+                <img
+                  src={getAssetUrl(model.authorLogo)}
+                  alt={model.author}
+                  className="w-12 h-12 rounded-xl object-contain bg-white p-1 shrink-0"
+                />
+              ) : (
+                <span className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-sm font-bold text-white shrink-0">
+                  {(model.author || 'T').slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <div className="min-w-0">
+                <span className="block text-[10px] font-mono uppercase tracking-wider text-gray-400">
+                  {brandLabel}
+                </span>
+                <p className="text-sm font-bold text-white truncate">{model.author}</p>
+              </div>
+            </div>
+
+            {/* Model Description */}
+            <div>
+              <h4 className="text-xs font-mono uppercase tracking-wider text-gray-400 mb-2">
+                {model.name}
+              </h4>
+              <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line">
+                {model.description?.trim() ? model.description : noDescText}
+              </p>
+            </div>
+          </aside>
         </div>
       </div>
     </div>
@@ -89,7 +152,7 @@ export default function ModelsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-  const [selectedModel, setSelectedModel] = useState<{ slug: string; name: string } | null>(null);
+  const [selectedModel, setSelectedModel] = useState<CommunityModel | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['all-community-models'],
@@ -162,6 +225,12 @@ export default function ModelsPage() {
       : isDe
       ? 'Interaktive 3D- & AR-Vorschau'
       : 'Interactive 3D & AR Preview',
+    brandLabel: isTr ? 'Üretici / Firma' : isDe ? 'Hersteller / Unternehmen' : 'Manufacturer / Brand',
+    noDesc: isTr
+      ? 'Bu model için henüz açıklama eklenmemiş.'
+      : isDe
+      ? 'Für dieses Modell wurde noch keine Beschreibung hinzugefügt.'
+      : 'No description has been added for this model yet.',
   };
 
   return (
@@ -324,7 +393,7 @@ export default function ModelsPage() {
             {filteredModels.map((m) => (
               <div
                 key={m.id}
-                onClick={() => setSelectedModel({ slug: m.slug, name: m.name })}
+                onClick={() => setSelectedModel(m)}
                 className="group cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d10] hover:border-white/30 hover:bg-[#121216] transition-all duration-300 overflow-hidden flex flex-col"
               >
                 <div className="relative h-48 bg-[#141418] overflow-hidden flex items-center justify-center">
@@ -374,9 +443,10 @@ export default function ModelsPage() {
 
       {selectedModel && (
         <ModelModal
-          slug={selectedModel.slug}
-          name={selectedModel.name}
+          model={selectedModel}
           subtitle={copy.modalSubtitle}
+          brandLabel={copy.brandLabel}
+          noDescText={copy.noDesc}
           onClose={() => setSelectedModel(null)}
         />
       )}
