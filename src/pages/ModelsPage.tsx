@@ -1,0 +1,380 @@
+import { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import api from '../services/api';
+import LanguageDropdown from '../components/LanguageDropdown';
+import { Search, Box, X, Building2, User } from 'lucide-react';
+
+const API_BASE = import.meta.env.VITE_API_URL || 'https://api.3dstorelink.com/api';
+
+const getAssetUrl = (url?: string | null) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
+};
+
+function ModelModal({ slug, name, onClose }: { slug: string; name: string; onClose: () => void }) {
+  const { t } = useTranslation();
+  const embedUrl = `https://view.3dstorelink.com/${slug}?autoRotate=1&bgColor=111111&showControls=1&enableAR=1`;
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-4xl bg-[#111] rounded-2xl overflow-hidden shadow-2xl border border-white/10"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+          <div>
+            <h3 className="text-white font-bold text-lg">{name}</h3>
+            <p className="text-gray-400 text-xs">{t('modal.subtitle')}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition"
+            aria-label="Close"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="w-full h-[65vh]">
+          <iframe
+            src={embedUrl}
+            className="w-full h-full border-none"
+            allow="xr-spatial-tracking"
+            title={name}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface CommunityModel {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  author: string;
+  authorId?: string | null;
+  authorLogo?: string | null;
+  thumbnail?: string | null;
+}
+
+interface BrandItem {
+  key: string;
+  name: string;
+  logo: string | null;
+  count: number;
+}
+
+export default function ModelsPage() {
+  const { i18n } = useTranslation();
+  const isTr = !i18n.language || i18n.language.startsWith('tr');
+  const isDe = i18n.language?.startsWith('de');
+
+  const homePath = isTr ? '/' : isDe ? '/de/' : '/en/';
+  const blogPath = isTr ? '/blog/' : isDe ? '/de/blog/' : '/en/blog/';
+  const modelsPath = isTr ? '/modeller/' : isDe ? '/de/modelle/' : '/en/models/';
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
+  const [selectedModel, setSelectedModel] = useState<{ slug: string; name: string } | null>(null);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['all-community-models'],
+    queryFn: () => api.get('/v1/models/community/all', { params: { page: 1, limit: 200 } }).then((r) => r.data),
+  });
+
+  const models: CommunityModel[] = data?.data || [];
+
+  // Extract unique brands that have at least 1 published model in showcase
+  const brands: BrandItem[] = useMemo(() => {
+    const map = new Map<string, BrandItem>();
+    for (const m of models) {
+      const brandName = (m.author || '').trim();
+      if (!brandName || brandName === 'Topluluk') continue;
+      const key = m.authorId || brandName.toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+        if (!existing.logo && m.authorLogo) {
+          existing.logo = m.authorLogo;
+        }
+      } else {
+        map.set(key, {
+          key,
+          name: brandName,
+          logo: m.authorLogo || null,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [models]);
+
+  const filteredModels = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return models.filter((m) => {
+      const brandKey = m.authorId || (m.author || '').trim().toLowerCase();
+      if (selectedBrand && brandKey !== selectedBrand) return false;
+      if (!q) return true;
+      return (
+        m.name.toLowerCase().includes(q) ||
+        (m.description && m.description.toLowerCase().includes(q)) ||
+        (m.author && m.author.toLowerCase().includes(q))
+      );
+    });
+  }, [models, searchQuery, selectedBrand]);
+
+  const copy = {
+    navModels: isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models',
+    navLogin: isTr ? 'Giriş Yap' : isDe ? 'Anmelden' : 'Sign In',
+    badge: isTr ? '3D MODEL KATALOĞU' : isDe ? '3D-MODELLKATALOG' : '3D MODEL DIRECTORY',
+    title1: isTr ? 'Yayındaki ' : isDe ? 'Veröffentlichte ' : 'Published ',
+    title2: isTr ? '3D Modeller & Markalar' : isDe ? '3D-Modelle & Marken' : '3D Models & Brands',
+    subtitle: isTr
+      ? 'Sisteme kayıtlı firmaların showcase vitrininde yayına aldığı interaktif 3D ve AR modelleri keşfedin.'
+      : isDe
+      ? 'Entdecken Sie interaktive 3D- und AR-Modelle registrierter Unternehmen im Showcase.'
+      : 'Explore interactive 3D and AR models published by registered companies in the showcase.',
+    searchPlaceholder: isTr
+      ? 'Model adı, parça kodu veya firma ara...'
+      : isDe
+      ? 'Modellname, Teilenummer oder Firma suchen...'
+      : 'Search model name, part code, or company...',
+    brandsTitle: isTr ? 'Vitrine Model Ekleyen Markalar' : isDe ? 'Marken im Showcase' : 'Brands in Showcase',
+    allBrands: isTr ? 'Tümü' : isDe ? 'Alle' : 'All',
+    empty: isTr ? 'Aramanızla eşleşen model bulunamadı.' : isDe ? 'Keine passenden Modelle gefunden.' : 'No matching models found.',
+    inspect: isTr ? '3D İncele →' : isDe ? '3D ansehen →' : 'Inspect 3D →',
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white font-sans">
+      {/* ── Navbar ── */}
+      <nav className="fixed top-0 left-0 right-0 z-40 bg-black/60 backdrop-blur-xl border-b border-white/5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+          <Link to={homePath} className="hover:opacity-90 transition">
+            <img src="/brand-dark-theme.webp" alt="3D Store" className="h-16 w-auto" />
+          </Link>
+          <div className="flex items-center gap-3 sm:gap-4">
+            <Link to={modelsPath} className="text-white text-sm font-semibold transition">
+              {copy.navModels}
+            </Link>
+            <Link to={blogPath} className="text-gray-400 hover:text-white text-sm font-medium transition hidden sm:block">
+              Blog
+            </Link>
+            <LanguageDropdown />
+            <a
+              href="https://dash.3dstorelink.com/login"
+              className="hidden sm:inline-flex items-center justify-center bg-white text-black px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-100 transition"
+            >
+              {copy.navLogin}
+            </a>
+            <a
+              href="https://dash.3dstorelink.com/login"
+              className="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white text-black hover:bg-gray-100 transition"
+              aria-label={copy.navLogin}
+            >
+              <User className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      {/* ── Header & Searchbox ── */}
+      <section className="pt-32 pb-10 px-6 max-w-7xl mx-auto">
+        <div className="text-center max-w-3xl mx-auto mb-10">
+          <span className="inline-block text-xs font-mono uppercase tracking-widest text-zinc-400 font-bold mb-3">
+            {copy.badge}
+          </span>
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-4">
+            {copy.title1}
+            <span className="text-gray-500">{copy.title2}</span>
+          </h1>
+          <p className="text-gray-400 text-sm sm:text-base">{copy.subtitle}</p>
+        </div>
+
+        {/* Searchbox */}
+        <div className="max-w-2xl mx-auto relative">
+          <Search className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={copy.searchPlaceholder}
+            className="w-full pl-12 pr-10 py-4 rounded-2xl bg-white/[0.04] border border-white/10 text-white placeholder-gray-500 focus:outline-none focus:border-white/30 focus:bg-white/[0.06] transition text-sm sm:text-base"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1"
+              aria-label="Clear search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* ── Registered Brands with Showcase Models ── */}
+      {brands.length > 0 && (
+        <section className="pb-10 px-6 max-w-7xl mx-auto">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xs font-mono uppercase tracking-widest text-gray-400 font-bold flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-zinc-400" />
+              <span>{copy.brandsTitle}</span>
+            </h2>
+            {selectedBrand && (
+              <button
+                onClick={() => setSelectedBrand(null)}
+                className="text-xs text-zinc-300 hover:text-white underline underline-offset-4"
+              >
+                {copy.allBrands} ({models.length})
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => setSelectedBrand(null)}
+              className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition flex items-center gap-2 ${
+                selectedBrand === null
+                  ? 'bg-white text-black border-white'
+                  : 'bg-white/[0.03] border-white/10 text-gray-300 hover:border-white/25 hover:text-white'
+              }`}
+            >
+              <span>{copy.allBrands}</span>
+              <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${selectedBrand === null ? 'bg-black/10 text-black' : 'bg-white/10 text-gray-400'}`}>
+                {models.length}
+              </span>
+            </button>
+
+            {brands.map((brand) => {
+              const isSelected = selectedBrand === brand.key;
+              return (
+                <button
+                  key={brand.key}
+                  onClick={() => setSelectedBrand(isSelected ? null : brand.key)}
+                  className={`px-3.5 py-2 rounded-xl border transition flex items-center gap-2.5 ${
+                    isSelected
+                      ? 'bg-white text-black border-white shadow-lg'
+                      : 'bg-white/[0.03] border-white/10 text-gray-200 hover:border-white/30 hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {brand.logo ? (
+                    <img
+                      src={getAssetUrl(brand.logo)}
+                      alt={brand.name}
+                      className="w-7 h-7 rounded-lg object-contain bg-white/90 p-0.5"
+                    />
+                  ) : (
+                    <span
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
+                        isSelected ? 'bg-black text-white' : 'bg-white/10 text-white'
+                      }`}
+                    >
+                      {brand.name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="text-xs sm:text-sm font-semibold">{brand.name}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                      isSelected ? 'bg-black/10 text-black' : 'bg-white/10 text-gray-400'
+                    }`}
+                  >
+                    {brand.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── Models Grid ── */}
+      <section className="pb-24 px-6 max-w-7xl mx-auto">
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="h-72 rounded-2xl bg-white/[0.03] animate-pulse border border-white/5" />
+            ))}
+          </div>
+        ) : filteredModels.length === 0 ? (
+          <div className="text-center py-20 border border-white/10 rounded-2xl bg-white/[0.02] text-gray-400">
+            {copy.empty}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {filteredModels.map((m) => (
+              <div
+                key={m.id}
+                onClick={() => setSelectedModel({ slug: m.slug, name: m.name })}
+                className="group cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d10] hover:border-white/30 hover:bg-[#121216] transition-all duration-300 overflow-hidden flex flex-col"
+              >
+                <div className="relative h-48 bg-[#141418] overflow-hidden flex items-center justify-center">
+                  {m.thumbnail ? (
+                    <img
+                      src={getAssetUrl(m.thumbnail)}
+                      alt={m.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <Box className="w-10 h-10 text-zinc-700" />
+                  )}
+                  <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
+                    {copy.inspect}
+                  </span>
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h3 className="font-bold text-white text-sm line-clamp-1 mb-1 group-hover:text-blue-400 transition">
+                      {m.name}
+                    </h3>
+                    {m.description && (
+                      <p className="text-xs text-gray-500 line-clamp-2">{m.description}</p>
+                    )}
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-white/5 flex items-center gap-2">
+                    {m.authorLogo ? (
+                      <img
+                        src={getAssetUrl(m.authorLogo)}
+                        alt={m.author}
+                        className="w-5 h-5 rounded object-contain bg-white/90 p-0.5"
+                      />
+                    ) : (
+                      <span className="w-5 h-5 rounded bg-white/10 flex items-center justify-center text-[9px] font-bold text-gray-300">
+                        {(m.author || 'T').slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="text-xs text-gray-400 truncate">{m.author}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {selectedModel && (
+        <ModelModal
+          slug={selectedModel.slug}
+          name={selectedModel.name}
+          onClose={() => setSelectedModel(null)}
+        />
+      )}
+    </div>
+  );
+}

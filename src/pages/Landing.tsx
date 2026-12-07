@@ -651,6 +651,12 @@ export default function Landing() {
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             <Link
+              to={isTr ? '/modeller/' : isDe ? '/de/modelle/' : '/en/models/'}
+              className="text-gray-300 hover:text-white text-sm font-medium transition"
+            >
+              {isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models'}
+            </Link>
+            <Link
               to={blogPath}
               className="text-gray-400 hover:text-white text-sm font-medium transition hidden lg:block"
             >

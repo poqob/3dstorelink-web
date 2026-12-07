@@ -36,6 +36,11 @@ export const STATIC_ROUTES: Record<string, RouteMapping> = {
     en: '/en/upload/',
     de: '/de/upload/',
   },
+  models: {
+    tr: '/modeller/',
+    en: '/en/models/',
+    de: '/de/modelle/',
+  },
 };
 
 /**

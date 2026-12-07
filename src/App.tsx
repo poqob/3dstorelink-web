@@ -6,6 +6,7 @@ import BlogHub from './pages/BlogHub';
 import PublicUpload from './pages/PublicUpload';
 import ComparisonPage from './pages/ComparisonPage';
 import GlossaryPage from './pages/GlossaryPage';
+import ModelsPage from './pages/ModelsPage';
 import { updatePageSeoHead } from './utils/seo';
 
 /**
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="/karsilastirma" element={<ComparisonPage />} />
         <Route path="/sozluk" element={<GlossaryPage />} />
         <Route path="/upload" element={<PublicUpload />} />
+        <Route path="/modeller" element={<ModelsPage />} />
 
         {/* ─── ENGLISH (/en) ROUTES ─── */}
         <Route path="/en" element={<Landing />} />
@@ -55,6 +57,7 @@ export default function App() {
         <Route path="/en/compare" element={<ComparisonPage />} />
         <Route path="/en/glossary" element={<GlossaryPage />} />
         <Route path="/en/upload" element={<PublicUpload />} />
+        <Route path="/en/models" element={<ModelsPage />} />
         {/* EN Aliases */}
         <Route path="/en/karsilastirma" element={<Navigate to="/en/compare/" replace />} />
         <Route path="/en/sozluk" element={<Navigate to="/en/glossary/" replace />} />
@@ -66,6 +69,7 @@ export default function App() {
         <Route path="/de/vergleich" element={<ComparisonPage />} />
         <Route path="/de/glossar" element={<GlossaryPage />} />
         <Route path="/de/upload" element={<PublicUpload />} />
+        <Route path="/de/modelle" element={<ModelsPage />} />
         {/* DE Aliases */}
         <Route path="/de/karsilastirma" element={<Navigate to="/de/vergleich/" replace />} />
         <Route path="/de/compare" element={<Navigate to="/de/vergleich/" replace />} />
