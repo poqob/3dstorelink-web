@@ -237,12 +237,12 @@ export default function ModelsPage() {
     <div className="min-h-screen bg-[#050505] text-white font-sans">
       {/* ── Navbar ── */}
       <nav className="fixed top-0 left-0 right-0 z-40 bg-black/60 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <Link to={homePath} className="hover:opacity-90 transition">
-            <img src="/brand-dark-theme.webp" alt="3D Store" className="h-16 w-auto" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+          <Link to={homePath} className="hover:opacity-90 transition shrink-0 flex items-center">
+            <img src="/brand-dark-theme.webp" alt="3D Store" className="h-10 sm:h-14 lg:h-16 w-auto" />
           </Link>
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link to={modelsPath} className="text-white text-sm font-semibold transition">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <Link to={modelsPath} className="text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
               {copy.navModels}
             </Link>
             <Link to={blogPath} className="text-gray-400 hover:text-white text-sm font-medium transition hidden sm:block">

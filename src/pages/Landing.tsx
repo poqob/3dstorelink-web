@@ -643,16 +643,16 @@ export default function Landing() {
 
       {/* ── Navbar ── */}
       <nav className="fixed top-0 left-0 right-0 z-40 bg-black/60 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Link to={homePath} className="hover:opacity-90 transition">
-              <img src="/brand-dark-theme.webp" alt="3D Store" className="h-16 w-auto" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+          <div className="flex items-center shrink-0">
+            <Link to={homePath} className="hover:opacity-90 transition flex items-center">
+              <img src="/brand-dark-theme.webp" alt="3D Store" className="h-10 sm:h-14 lg:h-16 w-auto" />
             </Link>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <Link
               to={isTr ? '/modeller/' : isDe ? '/de/modelle/' : '/en/models/'}
-              className="text-gray-300 hover:text-white text-sm font-medium transition"
+              className="text-gray-200 hover:text-white text-xs sm:text-sm font-medium transition whitespace-nowrap px-2.5 py-1.5 sm:p-0 rounded-lg sm:rounded-none bg-white/5 sm:bg-transparent border border-white/10 sm:border-0"
             >
               {isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models'}
             </Link>
