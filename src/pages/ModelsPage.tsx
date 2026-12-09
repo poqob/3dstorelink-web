@@ -14,17 +14,35 @@ const getAssetUrl = (url?: string | null) => {
   return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
+const getLocalizedCompanyDescription = (
+  desc?: CompanyDescription | null,
+  language?: string,
+): string => {
+  if (!desc) return '';
+  const lang = language?.toLowerCase();
+  const key: 'tr' | 'en' | 'de' = lang?.startsWith('tr')
+    ? 'tr'
+    : lang?.startsWith('de')
+    ? 'de'
+    : 'en';
+  return desc[key]?.trim() || desc.en?.trim() || '';
+};
+
 function ModelModal({
   model,
   subtitle,
   noDescText,
   brandLabel,
+  companyAboutLabel,
+  companyDescription,
   onClose,
 }: {
   model: CommunityModel;
   subtitle: string;
   noDescText: string;
   brandLabel: string;
+  companyAboutLabel: string;
+  companyDescription: string;
   onClose: () => void;
 }) {
   const embedUrl = `https://view.3dstorelink.com/${model.slug}?autoRotate=1&bgColor=111111&showControls=1&enableAR=1`;
@@ -87,24 +105,36 @@ function ModelModal({
 
           <aside className="w-full lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#111115] p-5 sm:p-6 overflow-y-auto flex flex-col gap-5">
             {/* Brand Card */}
-            <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 flex items-center gap-3.5">
-              {model.authorLogo ? (
-                <img
-                  src={getAssetUrl(model.authorLogo)}
-                  alt={model.author}
-                  className="w-12 h-12 rounded-xl object-contain bg-white p-1 shrink-0"
-                />
-              ) : (
-                <span className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-sm font-bold text-white shrink-0">
-                  {(model.author || 'T').slice(0, 2).toUpperCase()}
-                </span>
-              )}
-              <div className="min-w-0">
-                <span className="block text-[10px] font-mono uppercase tracking-wider text-gray-400">
-                  {brandLabel}
-                </span>
-                <p className="text-sm font-bold text-white truncate">{model.author}</p>
+            <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+              <div className="flex items-center gap-3.5">
+                {model.authorLogo ? (
+                  <img
+                    src={getAssetUrl(model.authorLogo)}
+                    alt={model.author}
+                    className="w-12 h-12 rounded-xl object-contain bg-white p-1 shrink-0"
+                  />
+                ) : (
+                  <span className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-sm font-bold text-white shrink-0">
+                    {(model.author || 'T').slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-gray-400">
+                    {brandLabel}
+                  </span>
+                  <p className="text-sm font-bold text-white truncate">{model.author}</p>
+                </div>
               </div>
+              {companyDescription && (
+                <div className="pt-3 border-t border-white/10">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-gray-400 mb-1">
+                    {companyAboutLabel}
+                  </span>
+                  <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-line">
+                    {companyDescription}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Model Description */}
@@ -123,6 +153,12 @@ function ModelModal({
   );
 }
 
+interface CompanyDescription {
+  tr?: string;
+  en?: string;
+  de?: string;
+}
+
 interface CommunityModel {
   id: string;
   name: string;
@@ -131,6 +167,8 @@ interface CommunityModel {
   author: string;
   authorId?: string | null;
   authorLogo?: string | null;
+  authorAccountType?: 'individual' | 'company' | null;
+  authorDescription?: CompanyDescription | null;
   thumbnail?: string | null;
 }
 
@@ -138,6 +176,7 @@ interface BrandItem {
   key: string;
   name: string;
   logo: string | null;
+  description: CompanyDescription | null;
   count: number;
 }
 
@@ -174,11 +213,15 @@ export default function ModelsPage() {
         if (!existing.logo && m.authorLogo) {
           existing.logo = m.authorLogo;
         }
+        if (!existing.description && m.authorDescription) {
+          existing.description = m.authorDescription;
+        }
       } else {
         map.set(key, {
           key,
           name: brandName,
           logo: m.authorLogo || null,
+          description: m.authorDescription || null,
           count: 1,
         });
       }
@@ -226,6 +269,7 @@ export default function ModelsPage() {
       ? 'Interaktive 3D- & AR-Vorschau'
       : 'Interactive 3D & AR Preview',
     brandLabel: isTr ? 'Üretici / Firma' : isDe ? 'Hersteller / Unternehmen' : 'Manufacturer / Brand',
+    companyAboutLabel: isTr ? 'Firma Hakkında' : isDe ? 'Über das Unternehmen' : 'About the Company',
     noDesc: isTr
       ? 'Bu model için henüz açıklama eklenmemiş.'
       : isDe
@@ -373,6 +417,38 @@ export default function ModelsPage() {
               );
             })}
           </div>
+
+          {(() => {
+            if (!selectedBrand) return null;
+            const activeBrand = brands.find((b) => b.key === selectedBrand);
+            const activeDesc = getLocalizedCompanyDescription(activeBrand?.description, i18n.language);
+            if (!activeBrand || !activeDesc) return null;
+            return (
+              <div className="mt-5 p-4 sm:p-5 rounded-2xl border border-white/10 bg-white/[0.03] flex flex-col sm:flex-row sm:items-start gap-4">
+                <div className="flex items-center gap-3 shrink-0">
+                  {activeBrand.logo ? (
+                    <img
+                      src={getAssetUrl(activeBrand.logo)}
+                      alt={activeBrand.name}
+                      className="w-11 h-11 rounded-xl object-contain bg-white/95 p-1"
+                    />
+                  ) : (
+                    <span className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-xs font-bold text-white">
+                      {activeBrand.name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-gray-400 mb-1">
+                    {copy.companyAboutLabel} — {activeBrand.name}
+                  </span>
+                  <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line">
+                    {activeDesc}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
         </section>
       )}
 
@@ -446,6 +522,8 @@ export default function ModelsPage() {
           model={selectedModel}
           subtitle={copy.modalSubtitle}
           brandLabel={copy.brandLabel}
+          companyAboutLabel={copy.companyAboutLabel}
+          companyDescription={getLocalizedCompanyDescription(selectedModel.authorDescription, i18n.language)}
           noDescText={copy.noDesc}
           onClose={() => setSelectedModel(null)}
         />
