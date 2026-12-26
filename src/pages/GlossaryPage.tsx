@@ -101,7 +101,7 @@ export default function GlossaryPage() {
               {isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models'}
             </Link>
             <Link to={isTr ? '/markalar/' : isDe ? '/de/marken/' : '/en/brands/'} className="text-gray-400 hover:text-white transition hidden sm:block">
-              {isTr ? 'Markalar' : isDe ? 'Marken' : 'Brands'}
+              {isTr ? 'Çözüm Ortaklarımız' : isDe ? 'Partner' : 'Partners'}
             </Link>
             <Link to={blogPath} className="text-gray-400 hover:text-white transition hidden sm:block">
               Blog

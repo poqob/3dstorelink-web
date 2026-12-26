@@ -1,238 +1,16 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import LanguageDropdown from '../components/LanguageDropdown';
-import { Search, Building2, User, BadgeCheck, ExternalLink, MapPin, Box, X, ArrowRight } from 'lucide-react';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'https://api.3dstorelink.com/api';
-
-const getAssetUrl = (url?: string | null) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  return `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
-};
-
-interface MultilingualText {
-  tr?: string;
-  en?: string;
-  de?: string;
-}
-
-interface BrandDirectoryItem {
-  id: string;
-  name: string;
-  logo: string | null;
-  sector: string | null;
-  website: string | null;
-  location: string | null;
-  tagline: MultilingualText | null;
-  description: MultilingualText | null;
-  isVerified: boolean;
-  modelCount: number;
-}
-
-interface CommunityModel {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string;
-  authorId?: string | null;
-  thumbnail?: string | null;
-}
-
-const SECTOR_LABELS: Record<string, { tr: string; en: string; de: string }> = {
-  machinery: { tr: 'Endüstriyel Makine', en: 'Industrial Machinery', de: 'Industriemaschinen' },
-  furniture: { tr: 'Mobilya & İç Tasarım', en: 'Furniture & Interior', de: 'Möbel & Innendesign' },
-  automotive: { tr: 'Otomotiv & Mobilite', en: 'Automotive & Mobility', de: 'Automobil & Mobilität' },
-  medical: { tr: 'Medikal & Sağlık', en: 'Medical & Healthcare', de: 'Medizin & Gesundheit' },
-  electronics: { tr: 'Elektronik & Donanım', en: 'Electronics & Hardware', de: 'Elektronik & Hardware' },
-  architecture: { tr: 'Mimari & Yapı', en: 'Architecture & Construction', de: 'Architektur & Bau' },
-  ecommerce: { tr: 'E-Ticaret & Perakende', en: 'E-Commerce & Retail', de: 'E-Commerce & Handel' },
-  other: { tr: 'Diğer', en: 'Other', de: 'Sonstiges' },
-};
-
-const getLocalizedText = (obj?: MultilingualText | null, language?: string): string => {
-  if (!obj) return '';
-  const lang = language?.toLowerCase() || 'tr';
-  const primary: 'tr' | 'en' | 'de' = lang.startsWith('de') ? 'de' : lang.startsWith('en') ? 'en' : 'tr';
-  return obj[primary]?.trim() || obj.en?.trim() || obj.tr?.trim() || obj.de?.trim() || '';
-};
-
-function BrandDetailModal({
-  brand,
-  models,
-  modelsPath,
-  sectorLabel,
-  tagline,
-  description,
-  copy,
-  onClose,
-}: {
-  brand: BrandDirectoryItem;
-  models: CommunityModel[];
-  modelsPath: string;
-  sectorLabel: string;
-  tagline: string;
-  description: string;
-  copy: {
-    verifiedPartner: string;
-    aboutBrand: string;
-    visitWebsite: string;
-    brandModels: string;
-    noBrandModels: string;
-    viewAllModels: string;
-    inspect3d: string;
-  };
-  onClose: () => void;
-}) {
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div
-        className="relative w-full max-w-4xl bg-[#0e0e11] rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex flex-col max-h-[90vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-white/10 bg-[#111115]">
-          <div className="flex items-center gap-4 min-w-0">
-            {brand.logo ? (
-              <img
-                src={getAssetUrl(brand.logo)}
-                alt={brand.name}
-                className="w-16 h-16 rounded-2xl object-contain bg-white/95 p-1.5 shrink-0"
-              />
-            ) : (
-              <span className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-lg font-bold text-white shrink-0">
-                {brand.name.slice(0, 2).toUpperCase()}
-              </span>
-            )}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-white font-black text-xl sm:text-2xl truncate">{brand.name}</h3>
-                {brand.isVerified && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                    <BadgeCheck className="w-3.5 h-3.5" />
-                    {copy.verifiedPartner}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5 text-xs text-gray-400 mt-1">
-                {sectorLabel && (
-                  <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-zinc-300">
-                    {sectorLabel}
-                  </span>
-                )}
-                {brand.location && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5" />
-                    {brand.location}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition shrink-0"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="p-6 overflow-y-auto space-y-6">
-          {(tagline || description || brand.website) && (
-            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-5 space-y-3">
-              <span className="block text-[10px] font-mono uppercase tracking-wider text-gray-400">
-                {copy.aboutBrand}
-              </span>
-              {tagline && <p className="text-sm font-semibold text-blue-300">{tagline}</p>}
-              {description && (
-                <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line">{description}</p>
-              )}
-              {brand.website && (
-                <div className="pt-2">
-                  <a
-                    href={brand.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 px-3.5 py-2 rounded-lg transition"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    {copy.visitWebsite}
-                  </a>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-mono uppercase tracking-wider text-gray-400 font-bold">
-                {copy.brandModels} ({models.length})
-              </h4>
-              <Link
-                to={`${modelsPath}?brand=${encodeURIComponent(brand.id)}`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300"
-              >
-                <span>{copy.viewAllModels}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            {models.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-gray-500">
-                {copy.noBrandModels}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {models.slice(0, 6).map((m) => (
-                  <a
-                    key={m.id}
-                    href={`https://view.3dstorelink.com/${m.slug}?autoRotate=1&bgColor=111111&showControls=1&enableAR=1`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group rounded-xl border border-white/10 bg-[#141418] hover:border-white/30 overflow-hidden transition flex flex-col"
-                  >
-                    <div className="h-32 bg-[#09090b] flex items-center justify-center overflow-hidden relative">
-                      {m.thumbnail ? (
-                        <img
-                          src={getAssetUrl(m.thumbnail)}
-                          alt={m.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <Box className="w-8 h-8 text-zinc-700" />
-                      )}
-                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/70 text-[10px] text-white opacity-0 group-hover:opacity-100 transition">
-                        {copy.inspect3d}
-                      </span>
-                    </div>
-                    <div className="p-3">
-                      <p className="text-xs font-semibold text-white truncate">{m.name}</p>
-                    </div>
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { Search, User, BadgeCheck, ExternalLink, MapPin, X, ArrowRight } from 'lucide-react';
+import {
+  BrandDirectoryItem,
+  SECTOR_LABELS,
+  getAssetUrl,
+  getLocalizedText,
+} from '../utils/brands';
 
 export default function BrandsPage() {
   const { i18n } = useTranslation();
@@ -248,24 +26,16 @@ export default function BrandsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
   const [selectedLetter, setSelectedLetter] = useState<string | null>(null);
-  const [selectedBrand, setSelectedBrand] = useState<BrandDirectoryItem | null>(null);
 
   const { data: brandsData, isLoading } = useQuery({
     queryKey: ['public-brands'],
     queryFn: () => api.get('/v1/models/community/brands').then((r) => r.data),
   });
 
-  const { data: modelsData } = useQuery({
-    queryKey: ['all-community-models'],
-    queryFn: () => api.get('/v1/models/community/all', { params: { page: 1, limit: 200 } }).then((r) => r.data),
-  });
-
   const brands: BrandDirectoryItem[] = useMemo(() => {
     const raw: BrandDirectoryItem[] = brandsData?.data || [];
     return [...raw].sort((a, b) => a.name.localeCompare(b.name, langKey, { sensitivity: 'base' }));
   }, [brandsData, langKey]);
-
-  const allModels: CommunityModel[] = modelsData?.data || [];
 
   const availableSectors = useMemo(() => {
     const set = new Set<string>();
@@ -308,41 +78,29 @@ export default function BrandsPage() {
 
   const copy = {
     navModels: isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models',
-    navBrands: isTr ? 'Markalar' : isDe ? 'Marken' : 'Brands',
+    navPartners: isTr ? 'Çözüm Ortaklarımız' : isDe ? 'Partner' : 'Partners',
     navLogin: isTr ? 'Giriş Yap' : isDe ? 'Anmelden' : 'Sign In',
-    badge: isTr ? 'ÇÖZÜM ORTAKLARI & MÜŞTERİLERİMİZ' : isDe ? 'PARTNER & MARKENVERZEICHNIS' : 'PARTNERS & BRAND DIRECTORY',
-    title1: isTr ? 'Platformdaki ' : isDe ? 'Marken & Partner ' : 'Featured ',
-    title2: isTr ? 'Markalar & İş Ortakları' : isDe ? 'im Showcase' : 'Brands & Partners',
+    title1: '3DStorelink ',
+    title2: isTr ? 'İş Ortakları' : isDe ? 'Partner' : 'Partners',
     subtitle: isTr
       ? '3D ve WebAR ürün görselleştirme altyapımızı kullanan şirketleri alfabetik sırayla keşfedin ve modellerini inceleyin.'
       : isDe
       ? 'Entdecken Sie Unternehmen, die unsere 3D- und WebAR-Plattform nutzen, in alphabetischer Reihenfolge.'
       : 'Explore companies using our 3D and WebAR platform in alphabetical order and inspect their models.',
     searchPlaceholder: isTr
-      ? 'Marka adı, sektör, şehir veya açıklama ara...'
+      ? 'Firma adı, sektör, şehir veya açıklama ara...'
       : isDe
-      ? 'Markenname, Branche, Standort oder Beschreibung suchen...'
-      : 'Search brand name, sector, location, or description...',
+      ? 'Firmenname, Branche, Standort oder Beschreibung suchen...'
+      : 'Search company name, sector, location, or description...',
     all: isTr ? 'Tümü' : isDe ? 'Alle' : 'All',
     modelsCount: (n: number) => (isTr ? `${n} 3D Model` : isDe ? `${n} 3D-Modelle` : `${n} 3D Models`),
-    viewModels: isTr ? 'Modelleri İncele' : isDe ? 'Modelle ansehen' : 'View Models',
-    verifiedPartner: isTr ? 'Doğrulanmış Partner' : isDe ? 'Verifizierter Partner' : 'Verified Partner',
-    aboutBrand: isTr ? 'Firma Hakkında' : isDe ? 'Über das Unternehmen' : 'About the Company',
-    visitWebsite: isTr ? 'Web Sitesini Ziyaret Et' : isDe ? 'Webseite besuchen' : 'Visit Website',
-    brandModels: isTr ? 'Vitrin 3D Modelleri' : isDe ? 'Showcase 3D-Modelle' : 'Showcase 3D Models',
-    noBrandModels: isTr
-      ? 'Bu firma henüz showcase vitrinine model eklememiş.'
-      : isDe
-      ? 'Dieses Unternehmen hat noch keine Modelle im Showcase.'
-      : 'This company has not published models to the showcase yet.',
-    viewAllModels: isTr ? 'Tümünü Modeller Sayfasında Aç' : isDe ? 'Alle im Modellkatalog öffnen' : 'Open all in Models',
-    inspect3d: isTr ? '3D İncele →' : isDe ? '3D ansehen →' : 'Inspect 3D →',
-    empty: isTr ? 'Aramanızla eşleşen marka bulunamadı.' : isDe ? 'Keine passenden Marken gefunden.' : 'No matching brands found.',
+    viewCompany: isTr ? 'Modelleri İncele' : isDe ? 'Modelle ansehen' : 'View Models',
+    empty: isTr ? 'Aramanızla eşleşen çözüm ortağı bulunamadı.' : isDe ? 'Keine passenden Partner gefunden.' : 'No matching partners found.',
     noDescFallback: isTr
-      ? 'Bu marka 3D StoreLink ile ürünlerini interaktif 3D ve WebAR olarak sunuyor.'
+      ? 'Bu firma 3D StoreLink ile ürünlerini interaktif 3D ve WebAR olarak sunuyor.'
       : isDe
-      ? 'Diese Marke präsentiert ihre Produkte interaktiv in 3D und WebAR mit 3D StoreLink.'
-      : 'This brand showcases its products interactively in 3D and WebAR powered by 3D StoreLink.',
+      ? 'Dieses Unternehmen präsentiert seine Produkte interaktiv in 3D und WebAR mit 3D StoreLink.'
+      : 'This company showcases its products interactively in 3D and WebAR powered by 3D StoreLink.',
   };
 
   return (
@@ -358,7 +116,7 @@ export default function BrandsPage() {
               {copy.navModels}
             </Link>
             <Link to={brandsPath} className="text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              {copy.navBrands}
+              {copy.navPartners}
             </Link>
             <Link to={blogPath} className="text-gray-400 hover:text-white text-sm font-medium transition hidden sm:block">
               Blog
@@ -384,10 +142,6 @@ export default function BrandsPage() {
       {/* ── Header & Searchbox ── */}
       <section className="pt-32 pb-8 px-6 max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <span className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-zinc-400 font-bold mb-3">
-            <Building2 className="w-4 h-4" />
-            {copy.badge}
-          </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-4">
             {copy.title1}
             <span className="text-gray-500">{copy.title2}</span>
@@ -498,12 +252,13 @@ export default function BrandsPage() {
               const sectorLabel = brand.sector && SECTOR_LABELS[brand.sector] ? SECTOR_LABELS[brand.sector][langKey] : '';
               const tagline = getLocalizedText(brand.tagline, i18n.language);
               const description = getLocalizedText(brand.description, i18n.language);
+              const brandDetailUrl = `${brandsPath}${encodeURIComponent(brand.slug || brand.id)}`;
 
               return (
-                <div
+                <Link
                   key={brand.id}
-                  onClick={() => setSelectedBrand(brand)}
-                  className="group cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d10] hover:border-white/30 hover:bg-[#121216] transition-all duration-300 p-6 flex flex-col justify-between gap-4"
+                  to={brandDetailUrl}
+                  className="group rounded-2xl border border-white/10 bg-[#0d0d10] hover:border-white/30 hover:bg-[#121216] transition-all duration-300 p-6 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-4">
                     <div className="flex items-start justify-between gap-3">
@@ -557,59 +312,31 @@ export default function BrandsPage() {
 
                   <div className="pt-4 border-t border-white/5 flex items-center justify-between gap-3">
                     {brand.website ? (
-                      <a
-                        href={brand.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
+                      <span
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          window.open(brand.website!, '_blank', 'noopener,noreferrer');
+                        }}
                         className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition truncate max-w-[55%]"
                       >
                         <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">{brand.website.replace(/^https?:\/\/(www\.)?/, '')}</span>
-                      </a>
+                      </span>
                     ) : (
                       <span />
                     )}
-                    <Link
-                      to={`${modelsPath}?brand=${encodeURIComponent(brand.id)}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition shrink-0"
-                    >
-                      <span>{copy.viewModels}</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-white/10 group-hover:bg-white/20 px-3 py-1.5 rounded-lg transition shrink-0">
+                      <span>{copy.viewCompany}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    </span>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
         )}
       </section>
-
-      {selectedBrand && (
-        <BrandDetailModal
-          brand={selectedBrand}
-          models={allModels.filter((m) => m.authorId === selectedBrand.id)}
-          modelsPath={modelsPath}
-          sectorLabel={
-            selectedBrand.sector && SECTOR_LABELS[selectedBrand.sector]
-              ? SECTOR_LABELS[selectedBrand.sector][langKey]
-              : ''
-          }
-          tagline={getLocalizedText(selectedBrand.tagline, i18n.language)}
-          description={getLocalizedText(selectedBrand.description, i18n.language)}
-          copy={{
-            verifiedPartner: copy.verifiedPartner,
-            aboutBrand: copy.aboutBrand,
-            visitWebsite: copy.visitWebsite,
-            brandModels: copy.brandModels,
-            noBrandModels: copy.noBrandModels,
-            viewAllModels: copy.viewAllModels,
-            inspect3d: copy.inspect3d,
-          }}
-          onClose={() => setSelectedBrand(null)}
-        />
-      )}
     </div>
   );
 }

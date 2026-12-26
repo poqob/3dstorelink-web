@@ -8,6 +8,7 @@ import ComparisonPage from './pages/ComparisonPage';
 import GlossaryPage from './pages/GlossaryPage';
 import ModelsPage from './pages/ModelsPage';
 import BrandsPage from './pages/BrandsPage';
+import BrandDetailPage from './pages/BrandDetailPage';
 import { updatePageSeoHead } from './utils/seo';
 
 /**
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="/upload" element={<PublicUpload />} />
         <Route path="/modeller" element={<ModelsPage />} />
         <Route path="/markalar" element={<BrandsPage />} />
+        <Route path="/markalar/:slug" element={<BrandDetailPage />} />
 
         {/* ─── ENGLISH (/en) ROUTES ─── */}
         <Route path="/en" element={<Landing />} />
@@ -61,6 +63,7 @@ export default function App() {
         <Route path="/en/upload" element={<PublicUpload />} />
         <Route path="/en/models" element={<ModelsPage />} />
         <Route path="/en/brands" element={<BrandsPage />} />
+        <Route path="/en/brands/:slug" element={<BrandDetailPage />} />
         {/* EN Aliases */}
         <Route path="/en/karsilastirma" element={<Navigate to="/en/compare/" replace />} />
         <Route path="/en/sozluk" element={<Navigate to="/en/glossary/" replace />} />
@@ -74,6 +77,7 @@ export default function App() {
         <Route path="/de/upload" element={<PublicUpload />} />
         <Route path="/de/modelle" element={<ModelsPage />} />
         <Route path="/de/marken" element={<BrandsPage />} />
+        <Route path="/de/marken/:slug" element={<BrandDetailPage />} />
         {/* DE Aliases */}
         <Route path="/de/karsilastirma" element={<Navigate to="/de/vergleich/" replace />} />
         <Route path="/de/compare" element={<Navigate to="/de/vergleich/" replace />} />
@@ -85,6 +89,7 @@ export default function App() {
         <Route path="/glossary" element={<Navigate to="/en/glossary/" replace />} />
         <Route path="/brands" element={<Navigate to="/en/brands/" replace />} />
         <Route path="/marken" element={<Navigate to="/de/marken/" replace />} />
+        <Route path="/cozum-ortaklarimiz" element={<Navigate to="/markalar/" replace />} />
         <Route path="/vergleich" element={<Navigate to="/de/vergleich/" replace />} />
         <Route path="/glossar" element={<Navigate to="/de/glossar/" replace />} />
         <Route path="/about" element={<Navigate to="/blog/" replace />} />

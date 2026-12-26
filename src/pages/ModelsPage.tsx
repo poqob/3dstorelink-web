@@ -264,7 +264,7 @@ export default function ModelsPage() {
 
   const copy = {
     navModels: isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models',
-    navBrands: isTr ? 'Markalar' : isDe ? 'Marken' : 'Brands',
+    navBrands: isTr ? 'Çözüm Ortaklarımız' : isDe ? 'Partner' : 'Partners',
     navLogin: isTr ? 'Giriş Yap' : isDe ? 'Anmelden' : 'Sign In',
     badge: isTr ? '3D MODEL KATALOĞU' : isDe ? '3D-MODELLKATALOG' : '3D MODEL DIRECTORY',
     title1: isTr ? 'Yayındaki ' : isDe ? 'Veröffentlichte ' : 'Published ',

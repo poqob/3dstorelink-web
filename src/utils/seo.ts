@@ -111,6 +111,31 @@ export function getAlternateUrls(pathname: string): {
     }
   }
 
+  // Check brand detail routes (/markalar/:slug, /en/brands/:slug, /de/marken/:slug)
+  let brandSlug = '';
+  if (cleanPath.startsWith('/en/brands/')) {
+    brandSlug = cleanPath.replace('/en/brands/', '');
+  } else if (cleanPath.startsWith('/de/marken/')) {
+    brandSlug = cleanPath.replace('/de/marken/', '');
+  } else if (cleanPath.startsWith('/markalar/')) {
+    brandSlug = cleanPath.replace('/markalar/', '');
+  }
+
+  if (brandSlug) {
+    const trPath = `/markalar/${brandSlug}`;
+    const enPath = `/en/brands/${brandSlug}`;
+    const dePath = `/de/marken/${brandSlug}`;
+    const activePath = currentLang === 'en' ? enPath : currentLang === 'de' ? dePath : trPath;
+    return {
+      canonical: `${DOMAIN}${activePath}`,
+      tr: `${DOMAIN}${trPath}`,
+      en: `${DOMAIN}${enPath}`,
+      de: `${DOMAIN}${dePath}`,
+      xDefault: `${DOMAIN}${enPath}`,
+      currentLang,
+    };
+  }
+
   // Check blog article routes
   // e.g. /blog/:slug or /en/blog/:slug or /de/blog/:slug
   let slug = '';

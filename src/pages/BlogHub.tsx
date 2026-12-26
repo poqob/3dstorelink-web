@@ -251,7 +251,7 @@ export default function BlogHub() {
               {isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models'}
             </Link>
             <Link to={isTr ? '/markalar/' : isDe ? '/de/marken/' : '/en/brands/'} className="text-gray-400 hover:text-white transition hidden sm:block">
-              {isTr ? 'Markalar' : isDe ? 'Marken' : 'Brands'}
+              {isTr ? 'Çözüm Ortaklarımız' : isDe ? 'Partner' : 'Partners'}
             </Link>
             <Link to={blogPath} className="text-white font-bold border-b-2 border-zinc-300 pb-0.5">
               Blog
