@@ -247,6 +247,12 @@ export default function BlogHub() {
             <Link to={homePath} className="text-gray-400 hover:text-white transition">
               {isTr ? 'Ana Sayfa' : isDe ? 'Startseite' : 'Home'}
             </Link>
+            <Link to={isTr ? '/modeller/' : isDe ? '/de/modelle/' : '/en/models/'} className="text-gray-400 hover:text-white transition hidden sm:block">
+              {isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models'}
+            </Link>
+            <Link to={isTr ? '/markalar/' : isDe ? '/de/marken/' : '/en/brands/'} className="text-gray-400 hover:text-white transition hidden sm:block">
+              {isTr ? 'Markalar' : isDe ? 'Marken' : 'Brands'}
+            </Link>
             <Link to={blogPath} className="text-white font-bold border-b-2 border-zinc-300 pb-0.5">
               Blog
             </Link>

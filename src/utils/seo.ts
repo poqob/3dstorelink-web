@@ -41,6 +41,11 @@ export const STATIC_ROUTES: Record<string, RouteMapping> = {
     en: '/en/models/',
     de: '/de/modelle/',
   },
+  brands: {
+    tr: '/markalar/',
+    en: '/en/brands/',
+    de: '/de/marken/',
+  },
 };
 
 /**

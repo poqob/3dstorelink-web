@@ -1108,6 +1108,14 @@ function generateSitemap() {
     { path: '/upload/', changefreq: 'monthly', priority: 0.8 },
     { path: '/en/upload/', changefreq: 'monthly', priority: 0.8 },
     { path: '/de/upload/', changefreq: 'monthly', priority: 0.8 },
+
+    // Brands & Models Directory
+    { path: '/modeller/', changefreq: 'daily', priority: 0.9 },
+    { path: '/en/models/', changefreq: 'daily', priority: 0.9 },
+    { path: '/de/modelle/', changefreq: 'daily', priority: 0.9 },
+    { path: '/markalar/', changefreq: 'daily', priority: 0.9 },
+    { path: '/en/brands/', changefreq: 'daily', priority: 0.9 },
+    { path: '/de/marken/', changefreq: 'daily', priority: 0.9 },
   ];
 
   const langs: Lang[] = ['tr', 'en', 'de'];

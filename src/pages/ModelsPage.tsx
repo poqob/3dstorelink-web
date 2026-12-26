@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
@@ -19,13 +19,13 @@ const getLocalizedCompanyDescription = (
   language?: string,
 ): string => {
   if (!desc) return '';
-  const lang = language?.toLowerCase();
-  const key: 'tr' | 'en' | 'de' = lang?.startsWith('tr')
-    ? 'tr'
-    : lang?.startsWith('de')
+  const lang = language?.toLowerCase() || 'tr';
+  const key: 'tr' | 'en' | 'de' = lang.startsWith('de')
     ? 'de'
-    : 'en';
-  return desc[key]?.trim() || desc.en?.trim() || '';
+    : lang.startsWith('en')
+    ? 'en'
+    : 'tr';
+  return desc[key]?.trim() || desc.en?.trim() || desc.tr?.trim() || desc.de?.trim() || '';
 };
 
 function ModelModal({
@@ -188,10 +188,29 @@ export default function ModelsPage() {
   const homePath = isTr ? '/' : isDe ? '/de/' : '/en/';
   const blogPath = isTr ? '/blog/' : isDe ? '/de/blog/' : '/en/blog/';
   const modelsPath = isTr ? '/modeller/' : isDe ? '/de/modelle/' : '/en/models/';
+  const brandsPath = isTr ? '/markalar/' : isDe ? '/de/marken/' : '/en/brands/';
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialBrand = searchParams.get('brand');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
+  const [selectedBrand, setSelectedBrand] = useState<string | null>(initialBrand);
   const [selectedModel, setSelectedModel] = useState<CommunityModel | null>(null);
+
+  useEffect(() => {
+    const paramBrand = searchParams.get('brand');
+    if (paramBrand !== selectedBrand) {
+      setSelectedBrand(paramBrand);
+    }
+  }, [searchParams]);
+
+  const handleSelectBrand = (brandKey: string | null) => {
+    setSelectedBrand(brandKey);
+    if (brandKey) {
+      setSearchParams({ brand: brandKey }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ['all-community-models'],
@@ -245,6 +264,7 @@ export default function ModelsPage() {
 
   const copy = {
     navModels: isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models',
+    navBrands: isTr ? 'Markalar' : isDe ? 'Marken' : 'Brands',
     navLogin: isTr ? 'Giriş Yap' : isDe ? 'Anmelden' : 'Sign In',
     badge: isTr ? '3D MODEL KATALOĞU' : isDe ? '3D-MODELLKATALOG' : '3D MODEL DIRECTORY',
     title1: isTr ? 'Yayındaki ' : isDe ? 'Veröffentlichte ' : 'Published ',
@@ -288,6 +308,9 @@ export default function ModelsPage() {
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <Link to={modelsPath} className="text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
               {copy.navModels}
+            </Link>
+            <Link to={brandsPath} className="text-gray-400 hover:text-white text-xs sm:text-sm font-medium transition whitespace-nowrap">
+              {copy.navBrands}
             </Link>
             <Link to={blogPath} className="text-gray-400 hover:text-white text-sm font-medium transition hidden sm:block">
               Blog
@@ -355,7 +378,7 @@ export default function ModelsPage() {
             </h2>
             {selectedBrand && (
               <button
-                onClick={() => setSelectedBrand(null)}
+                onClick={() => handleSelectBrand(null)}
                 className="text-xs text-zinc-300 hover:text-white underline underline-offset-4"
               >
                 {copy.allBrands} ({models.length})
@@ -365,7 +388,7 @@ export default function ModelsPage() {
 
           <div className="flex flex-wrap items-center gap-3">
             <button
-              onClick={() => setSelectedBrand(null)}
+              onClick={() => handleSelectBrand(null)}
               className={`px-4 py-2.5 rounded-xl border text-xs font-semibold transition flex items-center gap-2 ${
                 selectedBrand === null
                   ? 'bg-white text-black border-white'
@@ -383,7 +406,7 @@ export default function ModelsPage() {
               return (
                 <button
                   key={brand.key}
-                  onClick={() => setSelectedBrand(isSelected ? null : brand.key)}
+                  onClick={() => handleSelectBrand(isSelected ? null : brand.key)}
                   className={`px-3.5 py-2 rounded-xl border transition flex items-center gap-2.5 ${
                     isSelected
                       ? 'bg-white text-black border-white shadow-lg'

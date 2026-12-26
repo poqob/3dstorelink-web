@@ -657,6 +657,12 @@ export default function Landing() {
               {isTr ? 'Modeller' : isDe ? 'Modelle' : 'Models'}
             </Link>
             <Link
+              to={isTr ? '/markalar/' : isDe ? '/de/marken/' : '/en/brands/'}
+              className="text-gray-200 hover:text-white text-xs sm:text-sm font-medium transition whitespace-nowrap px-2.5 py-1.5 sm:p-0 rounded-lg sm:rounded-none bg-white/5 sm:bg-transparent border border-white/10 sm:border-0"
+            >
+              {isTr ? 'Markalar' : isDe ? 'Marken' : 'Brands'}
+            </Link>
+            <Link
               to={blogPath}
               className="text-gray-400 hover:text-white text-sm font-medium transition hidden lg:block"
             >
