@@ -23,6 +23,7 @@ export interface BrandDirectoryItem {
   tagline: MultilingualText | null;
   description: MultilingualText | null;
   isVerified: boolean;
+  hasBacklink?: boolean;
   modelCount: number;
 }
 

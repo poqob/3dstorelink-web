@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
@@ -14,6 +14,7 @@ import {
 
 export default function BrandsPage() {
   const { i18n } = useTranslation();
+  const navigate = useNavigate();
   const isTr = !i18n.language || i18n.language.startsWith('tr');
   const isDe = i18n.language?.startsWith('de');
   const langKey: 'tr' | 'en' | 'de' = isTr ? 'tr' : isDe ? 'de' : 'en';
@@ -255,10 +256,10 @@ export default function BrandsPage() {
               const brandDetailUrl = `${brandsPath}${encodeURIComponent(brand.slug || brand.id)}`;
 
               return (
-                <Link
+                <div
                   key={brand.id}
-                  to={brandDetailUrl}
-                  className="group rounded-2xl border border-white/10 bg-[#0d0d10] hover:border-white/30 hover:bg-[#121216] transition-all duration-300 p-6 flex flex-col justify-between gap-4"
+                  onClick={() => navigate(brandDetailUrl)}
+                  className="group cursor-pointer rounded-2xl border border-white/10 bg-[#0d0d10] hover:border-white/30 hover:bg-[#121216] transition-all duration-300 p-6 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-4">
                     <div className="flex items-start justify-between gap-3">
@@ -277,9 +278,13 @@ export default function BrandsPage() {
                         )}
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <h2 className="font-bold text-white text-base sm:text-lg truncate group-hover:text-blue-400 transition">
+                            <Link
+                              to={brandDetailUrl}
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-bold text-white text-base sm:text-lg truncate group-hover:text-blue-400 transition"
+                            >
                               {brand.name}
-                            </h2>
+                            </Link>
                             {brand.isVerified && (
                               <BadgeCheck className="w-4 h-4 text-blue-400 shrink-0" />
                             )}
@@ -312,26 +317,43 @@ export default function BrandsPage() {
 
                   <div className="pt-4 border-t border-white/5 flex items-center justify-between gap-3">
                     {brand.website ? (
-                      <span
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          window.open(brand.website!, '_blank', 'noopener,noreferrer');
-                        }}
-                        className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition truncate max-w-[55%]"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{brand.website.replace(/^https?:\/\/(www\.)?/, '')}</span>
-                      </span>
+                      brand.hasBacklink ? (
+                        <a
+                          href={brand.website}
+                          target="_blank"
+                          rel="noopener"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition truncate max-w-[55%]"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{brand.website.replace(/^https?:\/\/(www\.)?/, '')}</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            window.open(brand.website!, '_blank', 'noopener,noreferrer');
+                          }}
+                          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition truncate max-w-[55%] text-left cursor-pointer"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{brand.website.replace(/^https?:\/\/(www\.)?/, '')}</span>
+                        </button>
+                      )
                     ) : (
                       <span />
                     )}
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-white/10 group-hover:bg-white/20 px-3 py-1.5 rounded-lg transition shrink-0">
+                    <Link
+                      to={brandDetailUrl}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-white/10 group-hover:bg-white/20 px-3 py-1.5 rounded-lg transition shrink-0"
+                    >
                       <span>{copy.viewCompany}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+                    </Link>
                   </div>
-                </Link>
+                </div>
               );
             })}
           </div>

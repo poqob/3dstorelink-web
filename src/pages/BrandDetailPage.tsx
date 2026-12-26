@@ -326,15 +326,26 @@ export default function BrandDetailPage() {
                 </div>
 
                 {brand.website && (
-                  <a
-                    href={brand.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black text-xs sm:text-sm font-semibold hover:bg-gray-200 transition"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>{copy.visitWebsite}</span>
-                  </a>
+                  brand.hasBacklink ? (
+                    <a
+                      href={brand.website}
+                      target="_blank"
+                      rel="noopener"
+                      className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black text-xs sm:text-sm font-semibold hover:bg-gray-200 transition"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>{copy.visitWebsite}</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => window.open(brand.website!, '_blank', 'noopener,noreferrer')}
+                      className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-black text-xs sm:text-sm font-semibold hover:bg-gray-200 transition cursor-pointer"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>{copy.visitWebsite}</span>
+                    </button>
+                  )
                 )}
               </div>
 

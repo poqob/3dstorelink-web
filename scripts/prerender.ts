@@ -995,12 +995,138 @@ function renderUploadBody(lang: Lang): { body: string; title: string; descriptio
   return { body, title, description, jsonLd };
 }
 
+interface PrerenderBrand {
+  id: string;
+  slug?: string;
+  name: string;
+  website?: string | null;
+  location?: string | null;
+  tagline?: { tr?: string; en?: string; de?: string } | null;
+  description?: { tr?: string; en?: string; de?: string } | null;
+  hasBacklink?: boolean;
+  modelCount?: number;
+}
+
+function getBrandText(obj: { tr?: string; en?: string; de?: string } | null | undefined, lang: Lang): string {
+  if (!obj) return '';
+  return obj[lang]?.trim() || obj.en?.trim() || obj.tr?.trim() || obj.de?.trim() || '';
+}
+
+function renderBrandsListBody(lang: Lang, brands: PrerenderBrand[]) {
+  const isTr = lang === 'tr';
+  const isDe = lang === 'de';
+  const brandsPath = isTr ? '/markalar/' : isDe ? '/de/marken/' : '/en/brands/';
+  const title = isTr
+    ? '3DStorelink İş Ortakları — 3D StoreLink'
+    : isDe
+    ? '3DStorelink Partner — 3D StoreLink'
+    : '3DStorelink Partners — 3D StoreLink';
+  const description = isTr
+    ? '3D ve WebAR ürün görselleştirme altyapımızı kullanan şirketleri alfabetik sırayla keşfedin ve modellerini inceleyin.'
+    : isDe
+    ? 'Entdecken Sie Unternehmen, die unsere 3D- und WebAR-Plattform nutzen, in alphabetischer Reihenfolge.'
+    : 'Explore companies using our 3D and WebAR platform in alphabetical order and inspect their models.';
+
+  const cardsHtml = brands
+    .map((b) => {
+      const slug = encodeURIComponent(b.slug || b.id);
+      const detailHref = `${brandsPath}${slug}`;
+      const desc = escapeHtml(getBrandText(b.description, lang) || getBrandText(b.tagline, lang));
+      const websiteHtml = b.website
+        ? b.hasBacklink
+          ? `<a href="${escapeHtml(b.website)}" target="_blank" rel="noopener">${escapeHtml(b.website)}</a>`
+          : `<span>${escapeHtml(b.website.replace(/^https?:\/\/(www\.)?/, ''))}</span>`
+        : '';
+      return `<article>
+        <h2><a href="${detailHref}">${escapeHtml(b.name)}</a></h2>
+        ${desc ? `<p>${desc}</p>` : ''}
+        ${websiteHtml}
+      </article>`;
+    })
+    .join('\n');
+
+  const body = `
+  <header class="pt-32 pb-8 px-6 max-w-7xl mx-auto text-center">
+    <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight mb-4">${escapeHtml(isTr ? '3DStorelink İş Ortakları' : isDe ? '3DStorelink Partner' : '3DStorelink Partners')}</h1>
+    <p class="text-gray-400">${escapeHtml(description)}</p>
+  </header>
+  <main class="max-w-7xl mx-auto px-6 pb-24">
+    ${cardsHtml}
+  </main>`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: `${DOMAIN}${brandsPath}`,
+  };
+
+  return { body, title, description, jsonLd };
+}
+
+function renderBrandDetailBody(lang: Lang, brand: PrerenderBrand) {
+  const isTr = lang === 'tr';
+  const isDe = lang === 'de';
+  const brandsPath = isTr ? '/markalar/' : isDe ? '/de/marken/' : '/en/brands/';
+  const slug = encodeURIComponent(brand.slug || brand.id);
+  const pagePath = `${brandsPath}${slug}`;
+  const tagline = getBrandText(brand.tagline, lang);
+  const desc = getBrandText(brand.description, lang);
+  const title = isTr
+    ? `${brand.name} — 3DStorelink İş Ortakları`
+    : isDe
+    ? `${brand.name} — 3DStorelink Partner`
+    : `${brand.name} — 3DStorelink Partners`;
+  const description = desc || tagline || title;
+
+  // Only emit a real crawlable <a href> backlink when seo_backlink_enabled (hasBacklink) is true
+  const websiteBlock = brand.website
+    ? brand.hasBacklink
+      ? `<a href="${escapeHtml(brand.website)}" target="_blank" rel="noopener">${escapeHtml(isTr ? 'Web Sitesini Ziyaret Et' : isDe ? 'Webseite besuchen' : 'Visit Website')}</a>`
+      : `<button type="button">${escapeHtml(isTr ? 'Web Sitesini Ziyaret Et' : isDe ? 'Webseite besuchen' : 'Visit Website')}</button>`
+    : '';
+
+  const body = `
+  <main class="pt-28 pb-24 px-6 max-w-7xl mx-auto">
+    <nav><a href="${brandsPath}">${escapeHtml(isTr ? 'Tüm Çözüm Ortaklarımız' : isDe ? 'Alle Partner' : 'All Partners')}</a></nav>
+    <h1>${escapeHtml(brand.name)}</h1>
+    ${tagline ? `<p>${escapeHtml(tagline)}</p>` : ''}
+    ${desc ? `<p>${escapeHtml(desc)}</p>` : ''}
+    ${websiteBlock}
+  </main>`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: brand.name,
+    url: brand.hasBacklink && brand.website ? brand.website : `${DOMAIN}${pagePath}`,
+    description,
+  };
+
+  return { body, title, description, jsonLd };
+}
+
 /**
  * Main Prerender Execution.
  */
-function prerenderAll() {
+async function prerenderAll() {
   console.log('🚀 Starting Pre-rendering Pipeline for 3D StoreLink...');
   let pagesCount = 0;
+
+  let publicBrands: PrerenderBrand[] = [];
+  try {
+    const apiBase = process.env.VITE_API_URL || 'https://api.3dstorelink.com/api';
+    const res = await fetch(`${apiBase}/v1/models/community/brands`);
+    if (res.ok) {
+      const json: any = await res.json();
+      if (Array.isArray(json?.data)) {
+        publicBrands = json.data;
+      }
+    }
+  } catch (err: any) {
+    console.warn(` ⚠️ Could not fetch public brands for prerender (${err?.message || err}); continuing without dynamic brand pages.`);
+  }
 
   function writeRoute(routePath: string, lang: Lang, renderFn: () => { body: string; title: string; description: string; jsonLd: object }) {
     const { body, title, description, jsonLd } = renderFn();
@@ -1067,11 +1193,23 @@ function prerenderAll() {
   writeRoute('/en/upload/', 'en', () => renderUploadBody('en'));
   writeRoute('/de/upload/', 'de', () => renderUploadBody('de'));
 
-  // 7. Ensure 404.html is copied from root index.html
+  // 7. Partners / Brands Directory & Dynamic Partner Pages
+  writeRoute('/markalar/', 'tr', () => renderBrandsListBody('tr', publicBrands));
+  writeRoute('/en/brands/', 'en', () => renderBrandsListBody('en', publicBrands));
+  writeRoute('/de/marken/', 'de', () => renderBrandsListBody('de', publicBrands));
+
+  for (const brand of publicBrands) {
+    const slug = encodeURIComponent(brand.slug || brand.id);
+    writeRoute(`/markalar/${slug}/`, 'tr', () => renderBrandDetailBody('tr', brand));
+    writeRoute(`/en/brands/${slug}/`, 'en', () => renderBrandDetailBody('en', brand));
+    writeRoute(`/de/marken/${slug}/`, 'de', () => renderBrandDetailBody('de', brand));
+  }
+
+  // 8. Ensure 404.html is copied from root index.html
   fs.copyFileSync(path.join(DIST_DIR, 'index.html'), path.join(DIST_DIR, '404.html'));
 
-  // 8. Generate Multilingual Sitemap.xml
-  generateSitemap();
+  // 9. Generate Multilingual Sitemap.xml
+  generateSitemap(publicBrands);
 
   console.log(`\n🎉 Pre-rendering complete! Successfully generated ${pagesCount} rich, localized static HTML pages.`);
 }
@@ -1079,7 +1217,7 @@ function prerenderAll() {
 /**
  * Generates Multilingual Sitemap.xml with xhtml:link alternates.
  */
-function generateSitemap() {
+function generateSitemap(publicBrands: PrerenderBrand[] = []) {
   const PUBLIC_DIR = path.resolve(__dirname, '../public');
   const today = new Date().toISOString().split('T')[0];
 
@@ -1125,6 +1263,13 @@ function generateSitemap() {
       const artPath = lang === 'tr' ? `/blog/${slug}/` : `/${lang}/blog/${slug}/`;
       sitemapRoutes.push({ path: artPath, changefreq: 'weekly', priority: 0.9 });
     }
+  }
+
+  for (const brand of publicBrands) {
+    const slug = encodeURIComponent(brand.slug || brand.id);
+    sitemapRoutes.push({ path: `/markalar/${slug}`, changefreq: 'weekly', priority: 0.85 });
+    sitemapRoutes.push({ path: `/en/brands/${slug}`, changefreq: 'weekly', priority: 0.85 });
+    sitemapRoutes.push({ path: `/de/marken/${slug}`, changefreq: 'weekly', priority: 0.85 });
   }
 
   const urlElements = sitemapRoutes
