@@ -268,21 +268,21 @@ function ShareBrandModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md bg-[#111115] rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
+        className="relative w-full max-w-md max-h-[90vh] flex flex-col bg-[#111115] rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-white/[0.02]">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 border-b border-white/10 bg-white/[0.02] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center text-white shrink-0">
               <Share2 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-white font-bold text-base truncate">{copy.shareTitle}</h3>
+              <h3 className="text-white font-bold text-sm sm:text-base truncate">{copy.shareTitle}</h3>
               <p className="text-gray-400 text-xs truncate">{brand.name}</p>
             </div>
           </div>
@@ -296,27 +296,32 @@ function ShareBrandModal({
           </button>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
-          <p className="text-xs sm:text-sm text-gray-400">{copy.shareSubtitle}</p>
+        <div className="p-4 sm:p-6 space-y-5 overflow-y-auto">
+          <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">{copy.shareSubtitle}</p>
 
           {/* Social Platforms */}
           <div>
             <span className="block text-[11px] font-mono uppercase tracking-wider text-gray-400 mb-3">
               {copy.shareSocialLabel}
             </span>
-            <div className="grid grid-cols-5 gap-2">
-              {socialOptions.map((item) =>
-                item.href ? (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-2">
+              {socialOptions.map((item, idx) => {
+                const isLastOdd = idx === socialOptions.length - 1;
+                const sharedClassName = `flex flex-row sm:flex-col items-center gap-2.5 sm:gap-1.5 px-3.5 py-2.5 sm:py-3 sm:px-1.5 rounded-xl border transition cursor-pointer ${
+                  isLastOdd ? 'col-span-2 sm:col-span-1 justify-center' : 'justify-start sm:justify-center'
+                } ${item.bgClass}`;
+
+                return item.href ? (
                   <a
                     key={item.id}
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-xl border transition ${item.bgClass}`}
+                    className={sharedClassName}
                     title={item.name}
                   >
-                    {item.icon}
-                    <span className="text-[11px] font-medium text-gray-200 truncate max-w-full">
+                    <span className="shrink-0">{item.icon}</span>
+                    <span className="text-xs sm:text-[11px] font-medium text-gray-200 whitespace-nowrap sm:truncate sm:max-w-full">
                       {item.name}
                     </span>
                   </a>
@@ -325,16 +330,16 @@ function ShareBrandModal({
                     key={item.id}
                     type="button"
                     onClick={item.onClick}
-                    className={`flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-xl border transition cursor-pointer ${item.bgClass}`}
+                    className={sharedClassName}
                     title={item.name}
                   >
-                    {item.icon}
-                    <span className="text-[11px] font-medium text-gray-200 truncate max-w-full">
+                    <span className="shrink-0">{item.icon}</span>
+                    <span className="text-xs sm:text-[11px] font-medium text-gray-200 whitespace-nowrap sm:truncate sm:max-w-full">
                       {item.name}
                     </span>
                   </button>
-                )
-              )}
+                );
+              })}
             </div>
             {instagramNotice && (
               <p className="mt-2.5 text-xs text-pink-300 bg-pink-500/10 border border-pink-500/20 rounded-xl px-3 py-2">
@@ -348,18 +353,18 @@ function ShareBrandModal({
             <label className="block text-[11px] font-mono uppercase tracking-wider text-gray-400 mt-3 mb-2">
               {copy.shareLinkLabel}
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <input
                 type="text"
                 readOnly
                 value={shareUrl}
                 onFocus={(e) => e.currentTarget.select()}
-                className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-gray-200 text-xs font-mono focus:outline-none focus:border-white/30 select-all"
+                className="w-full sm:flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-gray-200 text-xs font-mono focus:outline-none focus:border-white/30 select-all"
               />
               <button
                 type="button"
                 onClick={handleCopyUrl}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   copied
                     ? 'bg-emerald-500 text-white'
                     : 'bg-white text-black hover:bg-gray-200'
